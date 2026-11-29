@@ -17,6 +17,12 @@ defmodule PharmacyApp.Pharmacies.Cache do
                     :timer.seconds(10)
                   )
 
+  @typedoc "Address + language cache key."
+  @type key :: {String.t(), String.t() | nil}
+
+  @typedoc "Cached value (a resolved geocode map)."
+  @type value :: term()
+
   def child_spec(_arg) do
     %{id: __MODULE__, start: {__MODULE__, :start_link, []}}
   end
@@ -30,6 +36,7 @@ defmodule PharmacyApp.Pharmacies.Cache do
   (trimmed, lowercased, whitespace collapsed) plus the language tag, so
   "  Hauptstr. 5  " and "hauptstr. 5" share an entry but locales don't.
   """
+  @spec geocode_key(String.t(), String.t() | nil) :: key()
   def geocode_key(address, language \\ nil) when is_binary(address) do
     {normalize(address), language}
   end
@@ -41,6 +48,7 @@ defmodule PharmacyApp.Pharmacies.Cache do
     |> String.replace(~r/\s+/, " ")
   end
 
+  @spec get(key()) :: {:ok, value()} | :miss
   def get(key) do
     case :ets.lookup(@table, key) do
       [{^key, value, expires_at}] ->
@@ -53,6 +61,7 @@ defmodule PharmacyApp.Pharmacies.Cache do
     ArgumentError -> :miss
   end
 
+  @spec put(key(), value(), pos_integer()) :: :ok
   def put(key, value, ttl \\ @ttl) do
     :ets.insert(@table, {key, value, now_ms() + ttl})
     :ok

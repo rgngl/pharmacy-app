@@ -317,6 +317,7 @@ defmodule PharmacyAppWeb.Components do
   Human distance: under 1000 m → "850 m", otherwise kilometres with one
   decimal ("1.2 km").
   """
+  @spec format_distance(number() | nil) :: String.t()
   def format_distance(m) when is_number(m) and m < 1000, do: "#{round(m)} m"
 
   def format_distance(m) when is_number(m),
@@ -328,6 +329,7 @@ defmodule PharmacyAppWeb.Components do
   Walking duration only, for the "~11 min walk" pill: "11 min", "< 1 min",
   or nil when the place has no routing summary.
   """
+  @spec format_walk_duration(Pharmacy.t()) :: String.t() | nil
   def format_walk_duration(pharmacy) do
     case Map.get(pharmacy, :walk_duration_s) do
       s when is_number(s) and s < 60 -> "< 1 min"

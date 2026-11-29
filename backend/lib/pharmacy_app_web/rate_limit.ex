@@ -37,9 +37,11 @@ defmodule PharmacyAppWeb.RateLimit do
   @behaviour Plug
 
   @impl Plug
+  @spec init(term()) :: term()
   def init(opts), do: opts
 
   @impl Plug
+  @spec call(Plug.Conn.t(), term()) :: Plug.Conn.t()
   def call(conn, _opts) do
     if limited_path?(conn) and ip_key(conn) do
       check(conn)
@@ -105,6 +107,7 @@ defmodule PharmacyAppWeb.RateLimit do
 
   # Returns nil when no origin can be determined; `call/2` then allows the
   # request. Trust chain: Fly proxy header, generic proxy header, socket.
+  @spec ip_key(Plug.Conn.t()) :: String.t() | nil
   defp ip_key(conn) do
     case get_req_header(conn, "fly-client-ip") do
       [ip | _] ->
@@ -120,6 +123,7 @@ defmodule PharmacyAppWeb.RateLimit do
     _ -> nil
   end
 
+  @spec retry_after_s(integer()) :: String.t()
   defp retry_after_s(window_ms) do
     # rem/2 of a negative monotonic value stays negative (macOS starts
     # monotonic time far below zero); normalize into [0, window_ms) first.

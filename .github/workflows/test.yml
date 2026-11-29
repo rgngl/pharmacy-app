@@ -27,6 +27,7 @@ jobs:
           path: |
             backend/deps
             backend/_build
+            backend/priv/plts
           key: mix-${{ runner.os }}-otp-29.1.2-elixir-1.20.5-${{ hashFiles('backend/mix.lock') }}
           restore-keys: mix-${{ runner.os }}-otp-29.1.2-elixir-1.20.5-
 
@@ -40,6 +41,10 @@ jobs:
       - name: Run tests with coverage
         shell: bash
         run: set -o pipefail && mix test --cover 2>&1 | tee coverage.log
+
+      # Static analysis over the annotated typespecs; PLT cached above.
+      - name: Run Dialyzer
+        run: mix dialyzer
 
       - name: Coverage summary
         if: always()

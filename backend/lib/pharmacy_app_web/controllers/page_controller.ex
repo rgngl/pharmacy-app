@@ -23,6 +23,7 @@ defmodule PharmacyAppWeb.PageController do
   `PharmacyAppWeb.Params` struct: origin mode, clamped radius) and the raw
   submitted values as `@submitted` only so the form can redisplay them.
   """
+  @spec home(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def home(conn, params) do
     parsed = Params.parse(params, conn)
     submitted = raw_input(params)

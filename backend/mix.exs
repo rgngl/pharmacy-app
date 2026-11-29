@@ -21,6 +21,10 @@ defmodule PharmacyApp.MixProject do
           ~r/\.Helpers$/
         ]
       ],
+      dialyzer: [
+        plt_file: {:no_warn, "priv/plts/dialyzer.plt"},
+        ignore_warnings: ".dialyzer_ignore.exs"
+      ],
       deps: deps()
     ]
   end
@@ -42,7 +46,8 @@ defmodule PharmacyApp.MixProject do
       {:bandit, "~> 1.6"},
       {:jason, "~> 1.4"},
       {:phoenix_html, "~> 4.0"},
-      {:phoenix_live_view, "~> 1.0"}
+      {:phoenix_live_view, "~> 1.0"},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 end

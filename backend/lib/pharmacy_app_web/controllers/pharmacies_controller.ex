@@ -13,6 +13,7 @@ defmodule PharmacyAppWeb.PharmaciesController do
   clearly client-side (4xx) is mirrored as-is; anything else (5xx, nil,
   unexpected) renders 502.
   """
+  @spec index(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def index(conn, params) do
     case Params.parse(params, conn) do
       %Params{issues: []} = parsed ->

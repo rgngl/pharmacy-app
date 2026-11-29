@@ -88,9 +88,10 @@ Unlike the earlier version, the page no longer auto-locates on load; nothing is 
 
 ```sh
 mix test
+mix dialyzer
 ```
 
-Tests are fully offline: the service layer uses an injected fake Places client, transport tests dispatch through the endpoint without opening a port. A real API key is not needed.
+Tests are fully offline: the service layer uses an injected fake Places client, transport tests dispatch through the endpoint without opening a port. A real API key is not needed. `mix dialyzer` runs static type analysis over the typespecs (first run builds the PLT; cached afterward).
 
 ## Project layout
 

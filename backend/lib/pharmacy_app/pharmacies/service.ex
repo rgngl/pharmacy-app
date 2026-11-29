@@ -6,7 +6,15 @@ defmodule PharmacyApp.Pharmacies.Service do
   """
 
   alias PharmacyApp.Pharmacies
-  alias PharmacyApp.Pharmacies.{Cache, PlacesAdapter}
+  alias PharmacyApp.Pharmacies.{Cache, Pharmacy, PlacesAdapter}
+
+  @typedoc "Injectable nearby-search client (module or 4-arity fun)."
+  @type client ::
+          module()
+          | (float(), float(), pos_integer(), keyword() -> Pharmacies.nearby_result())
+
+  @typedoc "Injectable geocoder (module or 2-arity fun)."
+  @type geocoder :: module() | (String.t(), keyword() -> Pharmacies.geocode_result())
 
   @doc """
   `opts` accepts `:client` (default `PlacesAdapter`) and `:cache`
@@ -18,6 +26,7 @@ defmodule PharmacyApp.Pharmacies.Service do
   sorting are origin-dependent, and the provider query already ran with
   this request's exact origin and radius.
   """
+  @spec search(Pharmacies.search_input(), keyword()) :: Pharmacies.search_result()
   def search(params, opts \\ []) do
     client = Keyword.get(opts, :client, PlacesAdapter)
 
@@ -47,6 +56,7 @@ defmodule PharmacyApp.Pharmacies.Service do
   pharmacies: [%Pharmacy{}]}}`, `{:error, :address_not_found}`, or the
   `search/2` error shapes.
   """
+  @spec search_by_address(String.t(), keyword()) :: Pharmacies.address_result()
   def search_by_address(address, opts \\ []) do
     geocoder = Keyword.get(opts, :geocoder, PlacesAdapter)
     cache = Keyword.get(opts, :cache, Cache)
@@ -104,6 +114,7 @@ defmodule PharmacyApp.Pharmacies.Service do
 
   # The provider returns origin-independent pharmacies; the straight-line
   # distance to this request's exact origin is computed here, per request.
+  @spec fill_distance(Pharmacy.t(), {float(), float()}) :: Pharmacy.t()
   defp fill_distance(pharmacy, {lat, lng}) do
     %{pharmacy | distance_m: Pharmacies.haversine_m(lat, lng, pharmacy.lat, pharmacy.lng)}
   end

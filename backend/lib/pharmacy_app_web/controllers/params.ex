@@ -59,6 +59,7 @@ defmodule PharmacyAppWeb.Params do
   `:none` origin the coordinates are nil, so the domain answers with its
   documented "missing coordinates" 422 before any upstream call.
   """
+  @spec search_params(t()) :: Pharmacies.search_input()
   def search_params(%__MODULE__{
         origin: origin,
         lat: lat,

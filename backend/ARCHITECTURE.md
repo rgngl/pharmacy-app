@@ -6,7 +6,7 @@ Elixir/Phoenix service that finds pharmacies near a user's location using the **
 - **HTTP server**: Bandit (`Bandit.PhoenixAdapter`)
 - **Places client**: vendored, generated [`googly_places`](vendor/googly_places) (path dep; Req ~> 0.6 + Jason underneath — do not edit)
 - **State**: two public ETS tables (geocode cache, rate-limit counters) owned by supervised GenServers
-- **Absences by design**: no Ecto/Repo, no PubSub/channels, no job scheduler (Oban/Broadway), no CI — persistence-free request/response service with only periodic ETS sweeps as background work
+- **Absences by design**: no Ecto/Repo, no PubSub/channels, no job scheduler (Oban/Broadway) — persistence-free request/response service with only periodic ETS sweeps as background work
 
 ## Layering
 
@@ -173,3 +173,5 @@ Live at `https://pharmacy-app.fly.dev` (noted in the root `README.md`).
 ## Testing
 
 `mix test` runs fully offline: the service layer takes an injected fake client (`test/support/test_client.ex`, driven by `:test_client_fn` / `:test_geocoder_fn` under `:pharmacy_app, :service_opts`), and controller tests dispatch through the endpoint without opening a port. Suites cover the domain (`pharmacies_test`), service orchestration, adapter translation (`places_adapter_test` — no network), cache TTL/sweep, rate-limit windows and fail-open behavior, and both controllers.
+
+`mix dialyzer` (via `dialyxir`, dev/test only, CI-gated) statically checks the typespecs. Shared types live in `Pharmacies` (`search_input/0`, `validated_params/0`, `error_reason/0`, `search_result/0`, `geocode_result/0`, `address_result/0`, …); the adapter, service, cache, `Web.Params`, and both controllers annotate their public functions against them. The PLT is cached under `priv/plts/` (gitignored) and in CI.

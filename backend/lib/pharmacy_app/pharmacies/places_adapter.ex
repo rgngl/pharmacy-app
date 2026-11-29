@@ -14,7 +14,14 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   :places_receive_timeout`).
   """
 
+  alias PharmacyApp.Pharmacies
   alias PharmacyApp.Pharmacies.Pharmacy
+
+  alias Googly.Places.Model.{
+    GoogleMapsPlacesV1Place,
+    GoogleMapsPlacesV1PlaceOpeningHours,
+    GoogleMapsPlacesV1RoutingSummary
+  }
 
   @event [:pharmacy_app, :places, :request]
 
@@ -29,6 +36,7 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   * `{:error, {:upstream, status, message}}` — Google rejected the request
   * `{:error, :upstream_unavailable}` — network/transport failure
   """
+  @spec geocode(String.t(), keyword()) :: Pharmacies.geocode_result()
   def geocode(address, opts \\ []) do
     api_key = Application.fetch_env!(:pharmacy_app, :google_api_key)
 
@@ -89,6 +97,7 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   * `{:error, {:upstream, status, message}}` — Google rejected the request
   * `{:error, :upstream_unavailable}` — network/transport failure
   """
+  @spec search_nearby(float(), float(), pos_integer(), keyword()) :: Pharmacies.nearby_result()
   def search_nearby(lat, lng, radius_m, opts \\ []) do
     api_key = Application.fetch_env!(:pharmacy_app, :google_api_key)
 
@@ -154,6 +163,8 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   a missing, empty, or shorter summaries list leaves later places'
   walking fields nil instead of shifting a summary onto the wrong place.
   """
+  @spec to_pharmacies([GoogleMapsPlacesV1Place.t()], [GoogleMapsPlacesV1RoutingSummary.t()]) ::
+          [Pharmacy.t()]
   def to_pharmacies(places, summaries) do
     {pharmacies, _} =
       Enum.map_reduce(places, summaries, fn
@@ -181,6 +192,7 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   `nextCloseTime` (only populated while the place is open) and formatted
   place-local as "HH:MM".
   """
+  @spec from_place(GoogleMapsPlacesV1Place.t()) :: Pharmacy.t() | nil
   def from_place(place) do
     lat = place.location && place.location.latitude
     lng = place.location && place.location.longitude
@@ -210,6 +222,8 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   leg — with a set origin, the summary has exactly one leg. No-op on nil
   summary; nil pharmacy passes through for pipeline use.
   """
+  @spec put_walk(Pharmacy.t() | nil, GoogleMapsPlacesV1RoutingSummary.t() | nil) ::
+          Pharmacy.t() | nil
   def put_walk(nil, _summary), do: nil
 
   def put_walk(%Pharmacy{} = pharmacy, nil), do: pharmacy
@@ -228,6 +242,8 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
     end
   end
 
+  @spec translate(GoogleMapsPlacesV1Place.t(), GoogleMapsPlacesV1RoutingSummary.t() | nil) ::
+          Pharmacy.t() | nil
   defp translate(place, summary) do
     case from_place(place) do
       nil -> nil
@@ -240,10 +256,12 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   # period is absent) yields nil. The vendored client decodes nextCloseTime
   # with DateTime.from_iso8601, which normalizes to UTC, so shift by the
   # place's utcOffsetMinutes to recover the place-local wall clock.
+  @spec closes_at(GoogleMapsPlacesV1PlaceOpeningHours.t() | nil, integer() | nil) ::
+          String.t() | nil
   defp closes_at(nil, _offset), do: nil
 
   defp closes_at(
-         %Googly.Places.Model.GoogleMapsPlacesV1PlaceOpeningHours{
+         %GoogleMapsPlacesV1PlaceOpeningHours{
            open_now: true,
            next_close_time: %DateTime{} = dt
          },
@@ -258,6 +276,7 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   defp closes_at(_, _), do: nil
 
   # Google durations are protobuf-style strings like "726s".
+  @spec parse_duration_s(term()) :: integer() | nil
   defp parse_duration_s(duration) when is_binary(duration) do
     case Regex.run(~r/^(\d+(?:\.\d+)?)s$/, duration) do
       [_, s] ->
@@ -288,6 +307,7 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   # metadata stays low-cardinality: operation name, outcome status, and for
   # exceptions the raised kind/reason — no addresses, coordinates, or
   # upstream messages.
+  @spec instrument(atom(), (-> result)) :: result when result: var
   defp instrument(operation, fun) do
     :telemetry.execute(@event ++ [:start], %{system_time: System.system_time(:millisecond)}, %{
       operation: operation
@@ -325,11 +345,13 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
     end
   end
 
+  @spec elapsed_ms(integer()) :: integer()
   defp elapsed_ms(start_ms), do: System.monotonic_time(:millisecond) - start_ms
 
   # :ok covers both success and a provider that answered normally
   # (e.g. geocode found no address); :upstream is a rejected request;
   # :unavailable is a transport failure.
+  @spec status_of(term()) :: :ok | :upstream | :unavailable
   defp status_of({:ok, _}), do: :ok
   defp status_of({:error, :address_not_found}), do: :ok
   defp status_of({:error, {:upstream, _, _}}), do: :upstream
