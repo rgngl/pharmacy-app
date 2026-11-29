@@ -72,11 +72,9 @@ defmodule PharmacyApp.Pharmacies do
   @radius_default 1_000
 
   @doc """
-  Validates lat/lng bounds and clamps radius_m to 1..50_000.
-
-  Returns `{:ok, %{lat: float, lng: float, radius_m: pos_integer,
-  language_code: code}}` or `{:error, [issues]}` with human-readable
-  issues.
+  Validates lat/lng bounds and clamps radius_m to 1..50_000. Returns
+  a `Pharmacies.validated_params/0` map or `{:error, issues}` with
+  human-readable issues.
   """
   @spec validate_params(term()) :: {:ok, validated_params()} | {:error, validation_issues()}
   def validate_params(params) when is_map(params) do
@@ -112,9 +110,6 @@ defmodule PharmacyApp.Pharmacies do
   clamps `radius_m` via `effective_radius/1` and checks `language_code`.
   Used by the address path to fail fast before spending a geocode;
   coordinates are validated separately once resolved.
-
-  Returns `{:ok, %{radius_m: pos_integer, language_code: code}}` or
-  `{:error, [issues]}`.
   """
   @spec validate_options(term()) ::
           {:ok, %{radius_m: radius_m(), language_code: language_code()}}

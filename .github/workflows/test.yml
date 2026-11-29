@@ -36,6 +36,10 @@ jobs:
       # Cache may restore only deps; compile what is missing.
       - run: mix deps.compile
 
+      # Malformed @spec / undefined types are compiler warnings; gate them
+      # here (mix test compiles but does not fail on warnings).
+      - run: mix compile --warnings-as-errors
+
       # Fully offline (test env: fake clients, no Google calls). mix test --cover
       # exits nonzero below the 95% threshold configured in backend/mix.exs.
       - name: Run tests with coverage

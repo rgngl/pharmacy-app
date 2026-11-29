@@ -90,12 +90,8 @@ defmodule PharmacyApp.Pharmacies.PlacesAdapter do
   Searches nearby pharmacies and translates the response in place:
   returns `{:ok, [%Pharmacy{}]}` without `distance_m` (origin-dependent,
   filled by the service), with routing summaries paired by position into
-  the walk fields.
-
-  Also returns the upstream error shapes:
-
-  * `{:error, {:upstream, status, message}}` — Google rejected the request
-  * `{:error, :upstream_unavailable}` — network/transport failure
+  the walk fields. Errors mirror `geocode/1` minus `:address_not_found`
+  (see `Pharmacies.nearby_result/0`).
   """
   @spec search_nearby(float(), float(), pos_integer(), keyword()) :: Pharmacies.nearby_result()
   def search_nearby(lat, lng, radius_m, opts \\ []) do

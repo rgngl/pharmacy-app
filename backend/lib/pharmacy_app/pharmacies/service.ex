@@ -18,10 +18,8 @@ defmodule PharmacyApp.Pharmacies.Service do
 
   @doc """
   `opts` accepts `:client` (default `PlacesAdapter`) and `:cache`
-  (default `Cache`). The client follows the adapter contract: called with
-  `(lat, lng, radius_m, [language_code: code])` and returns
-  `{:ok, [%Pharmacy{} without distance_m]}` or
-  `{:error, {:upstream, status, msg}} | {:error, :upstream_unavailable}`.
+  (default `Cache`). `:client` is a `Service.client/0` — module or
+  4-arity fun — called with `(lat, lng, radius_m, [language_code: code])`.
   Results are never cached across requests: distance, filtering, and
   sorting are origin-dependent, and the provider query already ran with
   this request's exact origin and radius.
@@ -42,19 +40,13 @@ defmodule PharmacyApp.Pharmacies.Service do
 
   `opts` accepts everything `search/2` does, plus:
 
-  * `:geocoder` (default `PlacesAdapter`) — called with
-    `(address, [language_code: code])`, returning
-    `{:ok, %{lat, lng, formatted_address}}`, `{:error, :address_not_found}`,
-    or the upstream error shapes
+  * `:geocoder` (default `PlacesAdapter`) — a `Service.geocoder/0`
+    (module or 2-arity fun), called with `(address, [language_code: code])`
   * `:radius_m` / `:language_code` — forwarded into the downstream search
 
   Radius and language are validated before the geocode (fail fast, no
   upstream call); the resolved coordinates are validated afterwards.
   Results are not cached — only the geocode is.
-
-  Returns `{:ok, %{lat: float, lng: float, formatted_address: String.t,
-  pharmacies: [%Pharmacy{}]}}`, `{:error, :address_not_found}`, or the
-  `search/2` error shapes.
   """
   @spec search_by_address(String.t(), keyword()) :: Pharmacies.address_result()
   def search_by_address(address, opts \\ []) do
